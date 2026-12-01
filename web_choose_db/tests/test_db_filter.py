@@ -18,6 +18,7 @@ not invent a database that does not exist.
 from unittest.mock import patch
 
 from odoo.addons.web_choose_db.controllers.db_filter import (
+    _add_debug_to_location,
     _debug_requested,
     _exposed_databases,
     db_filter,
@@ -113,6 +114,55 @@ class TestDbFilter(BaseCase):
             _call(['account18', 'account18_test', 'some_other'], debug='1'),
             ['account18', 'account18_test'],
         )
+
+
+@tagged('post_install', '-at_install')
+class TestRedirectKeepsDebug(BaseCase):
+    """The selector must be reachable *with* debug after the redirect.
+
+    Without this, ``/web/login?debug=1`` redirects to the bare selector, the
+    dbfilter runs again with debug off, and the developer sees one database
+    instead of two. That was the original bug.
+    """
+
+    def test_debug_survives_redirect_to_selector(self):
+        self.assertEqual(
+            _add_debug_to_location('/web/database/selector', '1'),
+            '/web/database/selector?debug=1',
+        )
+
+    def test_debug_assets_survives(self):
+        self.assertEqual(
+            _add_debug_to_location('/web/database/selector', 'assets'),
+            '/web/database/selector?debug=assets',
+        )
+
+    def test_no_debug_no_parameter_added(self):
+        self.assertEqual(
+            _add_debug_to_location('/web/database/selector', None),
+            '/web/database/selector',
+        )
+
+    def test_existing_debug_not_duplicated(self):
+        self.assertEqual(
+            _add_debug_to_location('/web/database/selector?debug=1', '1'),
+            '/web/database/selector?debug=1',
+        )
+
+    def test_existing_query_uses_ampersand(self):
+        self.assertEqual(
+            _add_debug_to_location('/web/database/selector?foo=bar', '1'),
+            '/web/database/selector?foo=bar&debug=1',
+        )
+
+    def test_other_redirects_untouched(self):
+        self.assertEqual(
+            _add_debug_to_location('/odoo/settings', '1'), '/odoo/settings'
+        )
+
+    def test_non_string_location_untouched(self):
+        sentinel = object()
+        self.assertIs(_add_debug_to_location(sentinel, '1'), sentinel)
 
 
 @tagged('post_install', '-at_install')

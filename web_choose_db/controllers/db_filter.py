@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 # Copyright (C) 2026 Vertel Sverige AB
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html).
 """Expose the test database only while debugging.
@@ -33,6 +34,25 @@ has one entry or several.
   One entry, Odoo selects it, no selector.
 * Debug on  -> every entry of ``db_name``. Several entries, Odoo redirects
   to ``/web/database/selector``.
+
+The second patch: keep ``?debug=`` across the redirect
+------------------------------------------------------
+Patching ``db_filter`` alone is not enough. The redirect is issued by
+``web.controllers.utils.ensure_db()``::
+
+    if not db:
+        werkzeug.exceptions.abort(request.redirect(redirect, 303))
+
+``redirect`` defaults to ``'/web/database/selector'`` — with no query
+string. The browser therefore lands on the selector **without** ``?debug=``,
+``db_filter`` runs again, sees debug off, and returns a single database.
+The selector renders one entry and the developer cannot choose.
+
+That was the original bug: the list was correct on ``/web/login?debug=1``
+but the selector it redirected to had lost the parameter. ``ensure_db`` is
+patched here so the debug parameter survives the redirect. ``session.debug``
+is not an option: it is set by ``web.models.ir_http._handle_debug()``, which
+runs after ``_get_session_and_dbname()``.
 
 Why the query string and not ``session.debug``
 ----------------------------------------------
@@ -111,6 +131,63 @@ def db_filter(dbs, host=None):
     return result
 
 
+def _add_debug_to_location(location, debug):
+    """Return ``location`` with ``debug=<debug>`` appended when relevant.
+
+    Only redirects into ``/web/database/`` are touched: that is where
+    ``db_filter`` runs again and where losing the parameter breaks the
+    selector. An existing ``debug=`` is left alone so we never override a
+    target that already carries its own value.
+    """
+    if debug is None or not isinstance(location, str):
+        return location
+    if 'debug=' in location:
+        return location
+    if '/web/database/' not in location:
+        return location
+    separator = '&' if '?' in location else '?'
+    return '%s%sdebug=%s' % (location, separator, debug)
+
+
+def _patch_redirect():
+    """Keep ``?debug=`` when anything redirects to the database selector.
+
+    ``ensure_db`` is imported by name into several controllers
+    (``web.controllers.home``, ``auth_oauth``, ``auth_signup``), so patching
+    the function in one module is not enough — the other modules hold their
+    own reference. Every one of them ends up in ``Request.redirect``, which
+    is a single choke point and therefore the right place to patch.
+
+    Without this, the redirect issued by ``ensure_db`` (``redirect``
+    defaults to ``'/web/database/selector'``, no query string) drops
+    ``?debug=``. The browser lands on the selector without debug,
+    ``db_filter`` narrows to one database, and the developer sees a single
+    entry instead of a choice.
+    """
+    original = http.Request.redirect
+
+    if getattr(original, '_web_choose_db_patched', False):
+        return True
+
+    def redirect(self, location, code=303, local=True):
+        try:
+            httprequest = self.httprequest
+        except AttributeError:
+            httprequest = None
+
+        if httprequest is not None:
+            location = _add_debug_to_location(
+                location, httprequest.args.get('debug')
+            )
+
+        return original(self, location, code=code, local=local)
+
+    redirect._web_choose_db_patched = True
+    http.Request.redirect = redirect
+    _logger.info("web_choose_db: Request.redirect patched (keeps ?debug=)")
+    return True
+
+
 def _install_patch():
     """Apply the patch only when this module is loaded server-wide."""
     if not config.get('proxy_mode'):
@@ -134,6 +211,15 @@ def _install_patch():
         _exposed_databases()[:1],
         _exposed_databases()[1:],
     )
+
+    try:
+        _patch_redirect()
+    except Exception:  # noqa: BLE001 — a failed patch must not kill the server
+        _logger.exception(
+            "web_choose_db: could not patch Request.redirect — the selector "
+            "will lose ?debug= on redirect. The dbfilter patch is still active."
+        )
+
     return True
 
 
