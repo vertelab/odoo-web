@@ -146,6 +146,21 @@ $lms-radius:         14px;
             padding-left: clamp(1.25rem, 4vw, 3rem);
             padding-right: clamp(1.25rem, 4vw, 3rem);
 
+            // A section that holds only a diagram keeps the vertical rhythm
+            // but drops the side padding: the drawing needs every pixel of
+            // the column, and 2 x 48px of margin was costing it 10 %.
+            &:has(> .container > img:only-child),
+            &:has(> img:only-child) {
+                padding-left: 0;
+                padding-right: 0;
+
+                > .container {
+                    max-width: none;
+                    padding-left: 0;
+                    padding-right: 0;
+                }
+            }
+
             &:first-child {
                 padding-top: clamp(2rem, 5vw, 3.5rem);
             }
