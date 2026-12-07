@@ -113,6 +113,9 @@ $lms-radius:         14px;
     .o_wslide_fs_article_content {
         background-color: $lms-paper !important;
         color: $lms-ink;
+        // 78ch keeps body text at a comfortable line length. It is released
+        // below when the slide is a single image, because a diagram needs the
+        // full column width to stay readable.
         max-width: 78ch;
         margin: 0 auto;
         padding: 0 !important;
@@ -121,6 +124,22 @@ $lms-radius:         14px;
         font-size: 1.0625rem;
         line-height: 1.72;
         -webkit-font-smoothing: antialiased;
+
+        // A slide that is just a diagram: give it the whole column.
+        // :has() is supported in every browser Odoo 18 targets. The 78ch
+        // limit exists for prose; a 711px-wide drawing scaled into 836px of
+        // prose width loses a third of its type size.
+        &:has(> section > .container > img:only-child),
+        &:has(> section > img:only-child) {
+            max-width: none;
+        }
+
+        // Inside such a slide the image may use the full width.
+        > section > .container > img:only-child,
+        > section > img:only-child {
+            width: 100%;
+            height: auto;
+        }
 
         // The slide's own sections provide the vertical rhythm.
         > section {
