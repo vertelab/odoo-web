@@ -14,6 +14,8 @@ class TestACL(TransactionCaseWithUserDemo):
             'password': 'demo',
             'partner_id': self.partner_demo.id,
             'groups_id': [(6, 0, [self.env.ref('base.group_system').id])],
+            'company_id': self.env.company.id,
+            'company_ids': [(6, 0, [self.env.company.id])],
         })
         self.env["ir.ui.view"].create({
             "name": "Add delete attribute on gantt view",

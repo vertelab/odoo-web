@@ -17,6 +17,8 @@ class TestNtfyTransport(TransactionCase):
             'name': 'Ntfy Transport User',
             'login': 'ntfy_transport_user@example.com',
             'email': 'ntfy_transport_user@example.com',
+            'company_id': cls.env.company.id,
+            'company_ids': [(6, 0, [cls.env.company.id])],
         })
         cls.icp = cls.env['ir.config_parameter'].sudo()
 

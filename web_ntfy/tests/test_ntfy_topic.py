@@ -17,11 +17,15 @@ class TestNtfyTopic(TransactionCase):
             'name': 'Ntfy Test A',
             'login': 'ntfy_test_a@example.com',
             'email': 'ntfy_test_a@example.com',
+            'company_id': cls.env.company.id,
+            'company_ids': [(6, 0, [cls.env.company.id])],
         })
         cls.user_b = cls.env['res.users'].create({
             'name': 'Ntfy Test B',
             'login': 'ntfy_test_b@example.com',
             'email': 'ntfy_test_b@example.com',
+            'company_id': cls.env.company.id,
+            'company_ids': [(6, 0, [cls.env.company.id])],
         })
 
     def test_topic_is_stable(self):

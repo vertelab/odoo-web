@@ -18,6 +18,8 @@ class TestNtfyMessage(TransactionCase):
             'name': 'Ntfy Msg User',
             'login': 'ntfy_msg_user@example.com',
             'email': 'ntfy_msg_user@example.com',
+            'company_id': cls.env.company.id,
+            'company_ids': [(6, 0, [cls.env.company.id])],
         })
 
     def test_publish_creates_message_on_user_topic(self):
