@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 {
     'name': 'LMS: Reading Design',
-    'version': '18.0.1.12.0',
+    'version': '18.0.1.13.0',
     'summary': 'Readable, Swedish eLearning courses on the website.',
     'category': 'Website/eLearning',
     'author': 'Vertel Sverige AB',

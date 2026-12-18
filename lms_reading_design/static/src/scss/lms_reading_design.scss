@@ -53,6 +53,14 @@ $lms-radius:         14px;
             color: rgba(255, 255, 255, 0.92);
         }
 
+        // The reading design caps every paragraph at 72ch. Inside a cover the
+        // text is centred, so a capped paragraph that is not centred itself
+        // sits 22px off to the left of the heading. Centre the box too.
+        p {
+            margin-left: auto;
+            margin-right: auto;
+        }
+
         strong {
             color: #fff;
         }
